@@ -131,4 +131,4 @@ See [walkthrough.md](walkthrough.md) for a comprehensive deep-dive covering:
 - End-to-end request lifecycle traces
 - Reconnection mechanics (3-tier pattern)
 - Architectural issues encountered and solutions
-- Library analysis (ag-ui-protocol, ag-ui-langgraph, CopilotKit, LangGraph)
+- Library analysis + examine (ag-ui-protocol, ag-ui-langgraph, CopilotKit, LangGraph)
