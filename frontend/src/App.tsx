@@ -55,6 +55,7 @@ export default function App() {
       selfManagedAgents={agents}
       agent="template-editor"
       threadId={threadId}
+      headers={{ requestType: "Unauthenticated" }}
     >
       <CopilotSidebar
         defaultOpen={true}
