@@ -76,6 +76,8 @@ class EventAdapter:
         reasoning_active = False
         reasoning_msg_id: str | None = None
         activity_msg_id = str(uuid.uuid4())
+        emitted_tool_call_ids: set[str] = set()
+        skipping_tool_call_id: str | None = None
 
         event_index = 0
         async for event_obj in agent.run(input_data):
@@ -108,6 +110,23 @@ class EventAdapter:
                 EventType.TOOL_CALL_END,
             ):
                 continue
+
+            # --- TOOL_CALL deduplication ----------------------------------
+            # When ManuallyEmitToolCall and streaming both emit TOOL_CALL
+            # events for the same tool_call_id, suppress the duplicate.
+            if event_obj.type == EventType.TOOL_CALL_START:
+                tc_id = getattr(event_obj, "tool_call_id", None)
+                if tc_id and tc_id in emitted_tool_call_ids:
+                    skipping_tool_call_id = tc_id
+                    continue
+                if tc_id:
+                    emitted_tool_call_ids.add(tc_id)
+            elif event_obj.type in (EventType.TOOL_CALL_ARGS, EventType.TOOL_CALL_END):
+                tc_id = getattr(event_obj, "tool_call_id", None)
+                if tc_id and tc_id == skipping_tool_call_id:
+                    if event_obj.type == EventType.TOOL_CALL_END:
+                        skipping_tool_call_id = None
+                    continue
 
             # --- TOOL_CALL_RESULT pass-through ----------------------------
             # Backend tools execute and produce results. TOOL_CALL_RESULT

@@ -11,6 +11,8 @@ from ag_ui_langgraph import LangGraphAgent
 from agui_client_demo.agent.template_editor.fe_tool_agent import build_fe_tool_agent
 from agui_client_demo.agent.template_editor.be_only_agent import build_be_only_agent
 from agui_client_demo.agent.template_editor.routes import router as template_editor_router
+from agui_client_demo.agent.trip_planner.graph import build_trip_planner
+from agui_client_demo.agent.trip_planner.routes import router as trip_planner_router
 from agui_client_demo.core.pubsub import (
     InMemoryPubSubManager,
     RedisPubSubManager,
@@ -46,6 +48,16 @@ async def lifespan(app: FastAPI):
         config={"recursion_limit": 100},
     )
     logger.info("Template editor BE-only agent ready")
+
+    # Build trip planner agent (FE-only tools with interrupt)
+    tp_checkpointer = MemorySaver()
+    tp_graph = build_trip_planner(checkpointer=tp_checkpointer)
+    app.state.tp_graph = tp_graph
+    app.state.tp_agent = LangGraphAgent(
+        name="trip-planner", graph=tp_graph,
+        config={"recursion_limit": 50},
+    )
+    logger.info("Trip planner agent ready")
 
     # Initialize Pub/Sub manager — try Redis, fall back to in-memory
     redis_url = os.environ.get("REDIS_URL", "redis://localhost:6379")
@@ -87,6 +99,7 @@ app.add_middleware(
 )
 
 app.include_router(template_editor_router)
+app.include_router(trip_planner_router)
 
 
 @app.get("/health")
@@ -110,7 +123,8 @@ def _copilotkit_info_response():
     return {
         "version": "1.0.0",
         "agents": [
-            {"name": "template-editor", "description": "Email template editor agent"}
+            {"name": "template-editor", "description": "Email template editor agent"},
+            {"name": "trip-planner", "description": "Trip planner agent with FE-only tools"},
         ],
         "mode": "sse",
     }

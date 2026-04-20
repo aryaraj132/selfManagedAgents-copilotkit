@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 
 export function Nav() {
-  const [editorMode, setEditorMode] = useState<"fe-tools" | "be-only">(
-    "fe-tools"
-  );
+  const [editorMode, setEditorMode] = useState<
+    "fe-tools" | "be-only" | "trip-planner"
+  >("fe-tools");
 
   // Sync with App state via window
   useEffect(() => {
@@ -11,7 +11,9 @@ export function Nav() {
     if (mode) setEditorMode(mode);
   }, []);
 
-  const handleModeToggle = (newMode: "fe-tools" | "be-only") => {
+  const handleModeToggle = (
+    newMode: "fe-tools" | "be-only" | "trip-planner",
+  ) => {
     setEditorMode(newMode);
     const setter = (window as any).__templateEditorSetMode;
     if (setter) setter(newMode);
@@ -41,6 +43,16 @@ export function Nav() {
             }`}
           >
             BE Only
+          </button>
+          <button
+            onClick={() => handleModeToggle("trip-planner")}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              editorMode === "trip-planner"
+                ? "bg-emerald-500 text-white shadow-sm"
+                : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+            }`}
+          >
+            Trip Planner
           </button>
         </div>
       </div>
